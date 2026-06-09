@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Integration Calculator & Visualizer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Math.js for robust expression compilation & evaluation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .fira-mono {
+      font-family: 'Fira Code', monospace;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="bg-gradient-to-tr from-violet-600 to-indigo-500 p-2 rounded-lg text-white shadow-lg shadow-indigo-500/20">
+        <!-- SVG Integral Symbol Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19c0 .5-.5 1-1.5 1H6.2c-1.2 0-2.2-.8-2.2-2v-2.2c0-1.2 1-2.2 2.2-2.2h1.6c1 0 1.5-.5 1.5-1V9.4c0-.5-.5-1-1.5-1H6.2C5 8.4 4 7.4 4 6.2V4c0-1.2 1-2.2 2.2-2.2h1.6c1 0 1.5.5 1.5 1v2.4c0 .5.5 1 1.5 1h1.6c1.2 0 2.2.8 2.2 2v2.2c0 1.2-1 2.2-2.2 2.2h-1.6c-1 0-1.5.5-1.5 1V19z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 11h8m-8-4h6m-6 8h4" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold bg-gradient-to-r from-violet-400 via-indigo-200 to-cyan-400 bg-clip-text text-transparent">Calculus Integration Studio</h1>
+        <p class="text-xs text-slate-400">Interactive numerical calculus & visual graphing board</p>
+      </div>
+    </div>
+
+    <!-- Live Preset Dropdown -->
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Load Preset:</span>
+      <select id="presetSelect" class="bg-slate-800 border border-slate-700 text-slate-200 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+        <option value="bell">Gaussian Normal Curve (Bell Curve)</option>
+        <option value="wave" selected>Damped Sine Wave (Trig Wave)</option>
+        <option value="cubic">Symmetric Cubic Polynomial</option>
+        <option value="semicircle">Upper Semicircle (Area of Circle)</option>
+        <option value="decay">Exponential Decay Curve</option>
+        <option value="absolute">Sharp Absolute Value V-Shape</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- Dashboard Grid -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+    
+    <!-- Left Panel: Controls & Outputs -->
+    <section class="lg:col-span-5 xl:col-span-4 border-r border-slate-800 bg-slate-900/50 p-6 flex flex-col gap-6 overflow-y-auto max-h-[calc(100vh-73px)]">
+      
+      <!-- Interactive Inputs -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-inner flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <label class="block text-sm font-semibold text-slate-300">Function Expression $f(x)$</label>
+          <span id="mathStatus" class="text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Math Valid
+          </span>
+        </div>
+        
+        <!-- Function Formula Input -->
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-serif text-lg italic select-none">y =</span>
+          <input 
+            type="text" 
+            id="funcInput" 
+            value="exp(-0.2*x) * sin(2*x)" 
+            placeholder="e.g., sin(x) + 0.5*x"
+            class="w-full pl-9 pr-4 py-3 bg-slate-950 border border-slate-700 rounded-lg text-slate-100 fira-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-base transition-all"
+          />
+        </div>
+
+        <!-- Virtual Math Pad helper -->
+        <div class="flex flex-wrap gap-1.5 justify-center bg-slate-950/50 p-2 rounded-lg border border-slate-800/80">
+          <button onclick="insertAtCursor('x')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors font-semibold">x</button>
+          <button onclick="insertAtCursor('sin(')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">sin</button>
+          <button onclick="insertAtCursor('cos(')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">cos</button>
+          <button onclick="insertAtCursor('tan(')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">tan</button>
+          <button onclick="insertAtCursor('exp(')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">exp</button>
+          <button onclick="insertAtCursor('sqrt(')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">√</button>
+          <button onclick="insertAtCursor('^2')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">x²</button>
+          <button onclick="insertAtCursor('^')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">^</button>
+          <button onclick="insertAtCursor('pi')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">π</button>
+          <button onclick="insertAtCursor('e')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">e</button>
+          <button onclick="insertAtCursor('/')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">/</button>
+          <button onclick="insertAtCursor('*')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded transition-colors">*</button>
+        </div>
+
+        <!-- Limits Configuration (a and b) -->
+        <div class="grid grid-cols-2 gap-4 mt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Lower Limit (a)</label>
+            <div class="flex items-center gap-1">
+              <input 
+                type="number" 
+                id="limitA" 
+                value="0" 
+                step="0.1" 
+                class="w-full bg-slate-950 border border-slate-700 rounded-md py-1.5 px-2.5 text-center text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Upper Limit (b)</label>
+            <div class="flex items-center gap-1">
+              <input 
+                type="number" 
+                id="limitB" 
+                value="6" 
+                step="0.1" 
+                class="w-full bg-slate-950 border border-slate-700 rounded-md py-1.5 px-2.5 text-center text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Subinterval Sliders -->
+        <div class="mt-2">
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-semibold text-slate-400">Subintervals (n)</label>
+            <span id="nVal" class="text-sm font-bold text-indigo-400">12</span>
+          </div>
+          <input 
+            type="range" 
+            id="nSlider" 
+            min="2" 
+            max="100" 
+            value="12" 
+            step="1"
+            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+          />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span>2 (Fast)</span>
+            <span>50</span>
+            <span>100 (Accurate)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Integral Visualization Settings -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-md flex flex-col gap-4">
+        <h3 class="text-sm font-semibold text-slate-300">Summation Method</h3>
+        <div class="grid grid-cols-1 gap-2">
+          
+          <!-- Method 1 -->
+          <label class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-950/40 hover:bg-slate-850 cursor-pointer transition-all">
+            <input type="radio" name="method" value="left" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 bg-slate-900 border-slate-700" />
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-200">Left Riemann Sum</span>
+                <span class="text-[10px] text-slate-400 px-1.5 py-0.5 rounded bg-slate-800">Under/Over approx</span>
+              </div>
+            </div>
+          </label>
+
+          <!-- Method 2 -->
+          <label class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-950/40 hover:bg-slate-850 cursor-pointer transition-all">
+            <input type="radio" name="method" value="right" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 bg-slate-900 border-slate-700" />
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-200">Right Riemann Sum</span>
+                <span class="text-[10px] text-slate-400 px-1.5 py-0.5 rounded bg-slate-800 flex items-center">Under/Over approx</span>
+              </div>
+            </div>
+          </label>
+
+          <!-- Method 3 -->
+          <label class="flex items-center gap-3 p-2.5 rounded-lg border border-indigo-500/30 bg-slate-950/40 hover:bg-slate-850 cursor-pointer transition-all">
+            <input type="radio" name="method" value="midpoint" checked class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 bg-slate-900 border-slate-700" />
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-200">Midpoint Sum</span>
+                <span class="text-[10px] text-teal-400 px-1.5 py-0.5 rounded bg-teal-500/10 border border-teal-500/20">Recommended Sum</span>
+              </div>
+            </div>
+          </label>
+
+          <!-- Method 4 -->
+          <label class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-950/40 hover:bg-slate-850 cursor-pointer transition-all">
+            <input type="radio" name="method" value="trapezoidal" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 bg-slate-900 border-slate-700" />
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-200">Trapezoidal Rule</span>
+                <span class="text-[10px] text-amber-400 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">Linear Interpolation</span>
+              </div>
+            </div>
+          </label>
+
+          <!-- Method 5 -->
+          <label class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-950/40 hover:bg-slate-850 cursor-pointer transition-all">
+            <input type="radio" name="method" value="simpsons" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4 bg-slate-900 border-slate-700" />
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-200">Simpson's 1/3 Rule</span>
+                <span class="text-[10px] text-indigo-400 px-1.5 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">Parabolic Fit</span>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Live Calculation Display Panel -->
+      <div class="bg-gradient-to-br from-indigo-950/50 via-slate-900 to-slate-950 border border-indigo-500/20 rounded-xl p-5 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 opacity-10 text-indigo-400 pointer-events-none">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-32 w-32" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19c0 .5-.5 1-1.5 1H6.2c-1.2 0-2.2-.8-2.2-2v-2.2c0-1.2 1-2.2 2.2-2.2h1.6c1 0 1.5-.5 1.5-1V9.4c0-.5-.5-1-1.5-1H6.2C5 8.4 4 7.4 4 6.2V4c0-1.2 1-2.2 2.2-2.2h1.6c1 0 1.5.5 1.5 1v2.4c0 .5.5 1 1.5 1h1.6c1.2 0 2.2.8 2.2 2v2.2c0 1.2-1 2.2-2.2 2.2h-1.6c-1 0-1.5.5-1.5 1V19z" />
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs uppercase tracking-wider font-semibold text-indigo-400">Calculated Area Value</span>
+          <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/30">Live Update</span>
+        </div>
+
+        <!-- Calculated Area Result -->
+        <div class="flex flex-col gap-1">
+          <div class="flex items-baseline gap-1">
+            <span class="text-4xl font-extrabold text-slate-50 tracking-tight fira-mono" id="areaResult">
+              0.00000
+            </span>
+            <span class="text-slate-400 text-sm">sq. units</span>
+          </div>
+          
+          <div class="h-px bg-gradient-to-r from-indigo-500/50 to-transparent my-3"></div>
+
+          <!-- Delta X & Formula Details -->
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span class="block text-slate-400">Step size (Δx):</span>
+              <span class="font-semibold text-slate-200 fira-mono" id="calcDelta">0.0000</span>
+            </div>
+            <div>
+              <span class="block text-slate-400">True Integral (est):</span>
+              <span class="font-semibold text-teal-400 fira-mono" id="analyticalResult">0.00000</span>
+            </div>
+          </div>
+          <div class="mt-2 text-[11px] text-indigo-300/80 italic flex items-center gap-1.5 bg-indigo-500/10 p-2 rounded border border-indigo-500/10">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="numericalNote">Method approximation matches true integral within some bounds.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Error Banner -->
+      <div id="errorBanner" class="hidden bg-rose-500/10 border border-rose-500/30 text-rose-300 rounded-lg p-3 text-xs flex items-start gap-2.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div>
+          <span class="font-semibold block">Calculation Warning</span>
+          <span id="errorText">Invalid character in function. Make sure to specify variables using 'x'.</span>
+        </div>
+      </div>
+      
+    </section>
+
+    <!-- Right Panel: Full Interactive Canvas Viewport -->
+    <section class="lg:col-span-7 xl:col-span-8 bg-slate-950 flex flex-col relative h-[calc(100vh-73px)]">
+      
+      <!-- Graph Canvas Controls Overlay -->
+      <div class="absolute top-4 left-4 z-10 flex flex-wrap gap-2 pointer-events-auto">
+        <button id="resetViewBtn" class="bg-slate-900/90 border border-slate-700 hover:bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" />
+          </svg>
+          Reset Viewport
+        </button>
+        <button id="zoomInBtn" class="bg-slate-900/90 border border-slate-700 hover:bg-slate-800 text-slate-200 w-8 h-8 rounded-lg text-lg font-bold flex items-center justify-center shadow-md transition-colors">+</button>
+        <button id="zoomOutBtn" class="bg-slate-900/90 border border-slate-700 hover:bg-slate-800 text-slate-200 w-8 h-8 rounded-lg text-lg font-bold flex items-center justify-center shadow-md transition-colors">-</button>
+      </div>
+
+      <!-- Live Coordinates Display -->
+      <div class="absolute top-4 right-4 z-10 bg-slate-900/90 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] fira-mono shadow-md pointer-events-none">
+        Cursor: <span id="cursorPos" class="text-indigo-400">Hover graph</span>
+      </div>
+
+      <!-- Graph Canvas -->
+      <div class="flex-1 w-full h-full relative cursor-crosshair">
+        <canvas id="graphCanvas" class="absolute inset-0 block w-full h-full"></canvas>
+      </div>
+
+      <!-- Graph Bottom Tooltip Panel -->
+      <footer class="border-t border-slate-800 bg-slate-900/60 p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded bg-gradient-to-tr from-violet-600 to-indigo-500 inline-block"></span>
+            <span class="text-slate-300 font-medium">Shaded Area = Integrated Value</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>
+            <span class="text-slate-300 font-medium">$f(x)$ Function Curve</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 border-2 border-dashed border-cyan-400 inline-block bg-cyan-400/10"></span>
+            <span class="text-slate-300 font-medium">Boundary Handles ($a$ and $b$)</span>
+          </div>
+        </div>
+        <div class="text-slate-400">
+          💡 <span class="hidden md:inline">Drag left/right dashed handles or canvas grid directly to test! Use Scrollwheel to zoom.</span>
+          <span class="inline md:hidden">Pinch zoom / Swipe grid with finger to navigate.</span>
+        </div>
+      </footer>
+
+    </section>
+
+  </main>
+
+  <script>
+    // Constants & Global state
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    const exprInput = document.getElementById('funcInput');
+    const limitAInput = document.getElementById('limitA');
+    const limitBInput = document.getElementById('limitB');
+    const nSlider = document.getElementById('nSlider');
+    const nValDisplay = document.getElementById('nVal');
+    const areaResultDisplay = document.getElementById('areaResult');
+    const calcDeltaDisplay = document.getElementById('calcDelta');
+    const analyticalResultDisplay = document.getElementById('analyticalResult');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorText = document.getElementById('errorText');
+    const mathStatus = document.getElementById('mathStatus');
+    const presetSelect = document.getElementById('presetSelect');
+    const cursorPosText = document.getElementById('cursorPos');
+    const numericalNote = document.getElementById('numericalNote');
+
+    // Canvas Configuration & Camera View State
+    const view = {
+      offsetX: 0,         // offset translation from center in pixels
+      offsetY: 0,
+      scaleX: 60,         // pixels per 1 unit on x-axis
+      scaleY: 60,         // pixels per 1 unit on y-axis
+      minScale: 5,
+      maxScale: 2000
+    };
+
+    // Preset Functions Definition
+    const presets = {
+      bell: {
+        expr: "exp(-x^2)",
+        a: -2,
+        b: 2,
+        n: 30,
+        view: { scaleX: 100, scaleY: 200, offsetX: 0, offsetY: 100 }
+      },
+      wave: {
+        expr: "exp(-0.2*x) * sin(2*x)",
+        a: 0,
+        b: 6,
+        n: 15,
+        view: { scaleX: 75, scaleY: 200, offsetX: -160, offsetY: 0 }
+      },
+      cubic: {
+        expr: "0.1 * (x^3 - 4*x)",
+        a: -2,
+        b: 2,
+        n: 16,
+        view: { scaleX: 80, scaleY: 120, offsetX: 0, offsetY: 0 }
+      },
+      semicircle: {
+        expr: "sqrt(4 - x^2)",
+        a: -2,
+        b: 2,
+        n: 20,
+        view: { scaleX: 100, scaleY: 100, offsetX: 0, offsetY: 50 }
+      },
+      decay: {
+        expr: "e^(-0.5*x)",
+        a: 0,
+        b: 4,
+        n: 10,
+        view: { scaleX: 90, scaleY: 150, offsetX: -100, offsetY: 50 }
+      },
+      absolute: {
+        expr: "abs(x - 2) - 1",
+        a: 0,
+        b: 4,
+        n: 8,
+        view: { scaleX: 80, scaleY: 80, offsetX: -100, offsetY: 50 }
+      }
+    };
+
+    // Interaction flags
+    let isDragging = false;
+    let dragMode = null; // 'pan', 'dragA', or 'dragB'
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let compiledExpr = null;
+
+    // Boundary Drag Parameters
+    const dragThreshold = 15; // px sensitivity for grabbing lines
+
+    // Math parsing helper for clean insertion
+    function insertAtCursor(text) {
+      const startPos = exprInput.selectionStart;
+      const endPos = exprInput.selectionEnd;
+      const originalValue = exprInput.value;
+      exprInput.value = originalValue.substring(0, startPos) + text + originalValue.substring(endPos);
+      exprInput.focus();
+      exprInput.selectionStart = startPos + text.length;
+      exprInput.selectionEnd = startPos + text.length;
+      updateAll();
+    }
+
+    // Set canvas dimensions fluidly
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      draw();
+    }
+
+    // Mathematical coordinate mapping to Pixel space
+    function toPixelX(mathX) {
+      const centerX = canvas.width / (2 * (window.devicePixelRatio || 1));
+      return centerX + view.offsetX + (mathX * view.scaleX);
+    }
+
+    function toPixelY(mathY) {
+      const centerY = canvas.height / (2 * (window.devicePixelRatio || 1));
+      return centerY + view.offsetY - (mathY * view.scaleY);
+    }
+
+    // Pixel space mapping back to Mathematical coordinates
+    function toMathX(pixelX) {
+      const centerX = canvas.width / (2 * (window.devicePixelRatio || 1));
+      return (pixelX - centerX - view.offsetX) / view.scaleX;
+    }
+
+    function toMathY(pixelY) {
+      const centerY = canvas.height / (2 * (window.devicePixelRatio || 1));
+      return (centerY + view.offsetY - pixelY) / view.scaleY;
+    }
+
+    // Robust function evaluator
+    function evaluateFunction(xVal) {
+      if (!compiledExpr) return 0;
+      try {
+        const val = compiledExpr.evaluate({ x: xVal });
+        if (typeof val === 'number') {
+          return isNaN(val) || !isFinite(val) ? 0 : val;
+        }
+        return 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    // Dynamic adaptive integration solver (Romberg integration) to compute the "true" integral estimation
+    function adaptiveIntegration(a, b, maxSteps = 7) {
+      const R = Array.from({ length: maxSteps }, () => Array(maxSteps).fill(0));
+      let h = b - a;
+      
+      R[0][0] = 0.5 * h * (evaluateFunction(a) + evaluateFunction(b));
+      
+      for (let i = 1; i < maxSteps; i++) {
+        h /= 2;
+        let sum = 0;
+        const endpoints = Math.pow(2, i);
+        for (let j = 1; j < endpoints; j += 2) {
+          sum += evaluateFunction(a + j * h);
+        }
+        R[i][0] = 0.5 * R[i-1][0] + h * sum;
+        
+        for (let k = 1; k <= i; k++) {
+          const factor = Math.pow(4, k);
+          R[i][k] = (factor * R[i][i-1] - R[i-1][i-1]) / (factor - 1);
+        }
+      }
+      return R[maxSteps-1][maxSteps-1];
+    }
+
+    // Comprehensive update and calculation pipeline
+    function updateAll() {
+      const expr = exprInput.value;
+      const aVal = parseFloat(limitAInput.value);
+      const bVal = parseFloat(limitBInput.value);
+      const nVal = parseInt(nSlider.value);
+      
+      nValDisplay.textContent = nVal;
+
+      // Compile function using mathjs
+      try {
+        compiledExpr = math.compile(expr);
+        // Test compile with a evaluation
+        compiledExpr.evaluate({ x: 1 });
+        
+        // Success state
+        mathStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Math Valid`;
+        mathStatus.className = "text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1";
+        errorBanner.classList.add('hidden');
+      } catch (err) {
+        // Fallback state
+        mathStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Error`;
+        mathStatus.className = "text-xs bg-rose-500/10 text-rose-400 px-2.5 py-0.5 rounded-full border border-rose-500/20 flex items-center gap-1";
+        errorText.innerText = err.message;
+        errorBanner.classList.remove('hidden');
+        return;
+      }
+
+      // 1. Calculate Numeric Approximation Value
+      const method = document.querySelector('input[name="method"]:checked').value;
+      const dx = (bVal - aVal) / nVal;
+      calcDeltaDisplay.textContent = dx.toFixed(4);
+
+      let approximateArea = 0;
+      
+      if (method === 'left') {
+        for (let i = 0; i < nVal; i++) {
+          const x = aVal + i * dx;
+          approximateArea += evaluateFunction(x) * dx;
+        }
+        numericalNote.innerHTML = `Using Left sum blocks: $\\sum_{i=0}^{n-1} f(x_i)\\Delta x$. Rectangles match the curve on the left side.`;
+      } else if (method === 'right') {
+        for (let i = 0; i < nVal; i++) {
+          const x = aVal + (i + 1) * dx;
+          approximateArea += evaluateFunction(x) * dx;
+        }
+        numericalNote.innerHTML = `Using Right sum blocks: $\\sum_{i=1}^{n} f(x_i)\\Delta x$. Rectangles match the curve on the right side.`;
+      } else if (method === 'midpoint') {
+        for (let i = 0; i < nVal; i++) {
+          const x = aVal + (i + 0.5) * dx;
+          approximateArea += evaluateFunction(x) * dx;
+        }
+        numericalNote.innerHTML = `Using Midpoint sum: $\\sum f(m_i)\\Delta x$. Balances errors perfectly for smooth curves.`;
+      } else if (method === 'trapezoidal') {
+        let sum = 0.5 * (evaluateFunction(aVal) + evaluateFunction(bVal));
+        for (let i = 1; i < nVal; i++) {
+          sum += evaluateFunction(aVal + i * dx);
+        }
+        approximateArea = sum * dx;
+        numericalNote.innerHTML = `Approximated using trapezoids. Connects coordinate vertices with linear segments.`;
+      } else if (method === 'simpsons') {
+        // Simpson's 1/3 Rule (Must calculate with double points if custom, but we divide subintervals into pairs)
+        let sum = evaluateFunction(aVal) + evaluateFunction(bVal);
+        for (let i = 1; i < nVal; i++) {
+          const x = aVal + i * dx;
+          sum += (i % 2 === 0 ? 2 : 4) * evaluateFunction(x);
+        }
+        approximateArea = (dx / 3) * sum;
+        numericalNote.innerHTML = `Parabolic arch fit (Simpson's Rule). Exceptionally high accuracy for continuous functions.`;
+      }
+
+      areaResultDisplay.textContent = approximateArea.toFixed(6);
+
+      // 2. Calculate true integral estimation for relative accuracy
+      const analyticalVal = adaptiveIntegration(aVal, bVal);
+      analyticalResultDisplay.textContent = analyticalVal.toFixed(6);
+
+      // Trigger redraw of canvas elements
+      draw();
+    }
+
+    // Primary Canvas Render Loop
+    function draw() {
+      if (!canvas.width || !canvas.height) return;
+      
+      const width = canvas.width / (window.devicePixelRatio || 1);
+      const height = canvas.height / (window.devicePixelRatio || 1);
+
+      // Clean Canvas
+      ctx.fillStyle = '#020617'; // slate-950
+      ctx.fillRect(0, 0, width, height);
+
+      // Get configuration limits
+      const aVal = parseFloat(limitAInput.value);
+      const bVal = parseFloat(limitBInput.value);
+
+      // Draw Grid & Axes
+      drawGrid(width, height);
+      drawAxes(width, height);
+
+      // Draw Shaded Numerical Approximation Regions (Area)
+      drawIntegrationRegion(aVal, bVal);
+
+      // Draw mathematical function curve f(x)
+      drawFunctionCurve(width, height);
+
+      // Draw bounding handles for easy interaction
+      drawBoundaries(aVal, bVal);
+    }
+
+    // Background Cartesian Grid Layout Helper
+    function drawGrid(width, height) {
+      ctx.lineWidth = 1;
+      
+      // Dynamic grid spacing depending on scale level
+      const gridSpacingX = getIdealGridSpacing(view.scaleX);
+      const gridSpacingY = getIdealGridSpacing(view.scaleY);
+
+      // Pixel coordinate center
+      const centerX = width / 2 + view.offsetX;
+      const centerY = height / 2 + view.offsetY;
+
+      // Vertical lines and positive coordinates
+      ctx.strokeStyle = '#1e293b'; // slate-800
+      ctx.fillStyle = '#64748b'; // slate-500
+      ctx.font = '10px "Fira Code", monospace';
+
+      // Draw Vertical Grid Lines
+      const leftMathBound = toMathX(0);
+      const rightMathBound = toMathX(width);
+      let startX = Math.floor(leftMathBound / gridSpacingX) * gridSpacingX;
+      for (let x = startX; x <= rightMathBound; x += gridSpacingX) {
+        const px = toPixelX(x);
+        ctx.strokeStyle = x === 0 ? '#475569' : '#1e293b'; // highlight main Y-axis
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, height);
+        ctx.stroke();
+
+        // Draw axis coordinate values (offset labels away from the line)
+        if (x !== 0) {
+          const textY = Math.max(15, Math.min(height - 10, centerY + 15));
+          ctx.fillText(x.toString(), px - 8, textY);
+        }
+      }
+
+      // Draw Horizontal Grid Lines
+      const bottomMathBound = toMathY(height);
+      const topMathBound = toMathY(0);
+      let startY = Math.floor(bottomMathBound / gridSpacingY) * gridSpacingY;
+      for (let y = startY; y <= topMathBound; y += gridSpacingY) {
+        const py = toPixelY(y);
+        ctx.strokeStyle = y === 0 ? '#475569' : '#1e293b'; // highlight main X-axis
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(width, py);
+        ctx.stroke();
+
+        // Draw horizontal coordinate labels
+        if (y !== 0) {
+          const textX = Math.max(5, Math.min(width - 25, centerX + 10));
+          ctx.fillText(y.toString(), textX, py + 4);
+        }
+      }
+    }
+
+    // Determine ideal math distance between grid lines based on zoom
+    function getIdealGridSpacing(scale) {
+      const targetSpacingPx = 80;
+      const unroundedSpace = targetSpacingPx / scale;
+      // Round to nice subdivisions (0.1, 0.2, 0.5, 1, 2, 5, 10, 20 etc)
+      const magnitude = Math.pow(10, Math.floor(Math.log10(unroundedSpace)));
+      const normalized = unroundedSpace / magnitude;
+      
+      let step;
+      if (normalized < 1.5) step = 1;
+      else if (normalized < 3) step = 2;
+      else if (normalized < 7) step = 5;
+      else step = 10;
+
+      return step * magnitude;
+    }
+
+    // Axes Overlay lines
+    function drawAxes(width, height) {
+      const centerX = width / 2 + view.offsetX;
+      const centerY = height / 2 + view.offsetY;
+
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#475569'; // slate-600
+
+      // Y-axis
+      ctx.beginPath();
+      ctx.moveTo(centerX, 0);
+      ctx.lineTo(centerX, height);
+      ctx.stroke();
+
+      // X-axis
+      ctx.beginPath();
+      ctx.moveTo(0, centerY);
+      ctx.lineTo(width, centerY);
+      ctx.stroke();
+
+      // Label at intersection
+      ctx.fillStyle = '#64748b';
+      ctx.fillText("0", centerX - 12, centerY + 15);
+    }
+
+    // Render Function Curve f(x)
+    function drawFunctionCurve(width, height) {
+      if (!compiledExpr) return;
+
+      ctx.beginPath();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#34d399'; // emerald-400
+      ctx.lineJoin = 'round';
+
+      let drawing = false;
+
+      // Draw curve by scanning left-to-right pixel columns
+      for (let px = 0; px < width; px += 2) {
+        const mx = toMathX(px);
+        const my = evaluateFunction(mx);
+
+        // Map math coordinate directly to screen space
+        const py = toPixelY(my);
+
+        if (isFinite(py) && py >= -1000 && py <= height + 1000) {
+          if (!drawing) {
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            drawing = true;
+          } else {
+            ctx.lineTo(px, py);
+          }
+        } else {
+          if (drawing) {
+            ctx.stroke();
+            drawing = false;
+          }
+        }
+      }
+      if (drawing) {
+        ctx.stroke();
+      }
+    }
+
+    // Draw Shaded Approximation Blocks
+    function drawIntegrationRegion(aVal, bVal) {
+      if (!compiledExpr) return;
+
+      const nVal = parseInt(nSlider.value);
+      const method = document.querySelector('input[name="method"]:checked').value;
+      const dx = (bVal - aVal) / nVal;
+
+      ctx.save();
+      
+      // Render configurations per method
+      for (let i = 0; i < nVal; i++) {
+        const xStart = aVal + i * dx;
+        const xEnd = xStart + dx;
+        const pxStart = toPixelX(xStart);
+        const pxEnd = toPixelX(xEnd);
+        const pWidth = pxEnd - pxStart;
+        const pZeroY = toPixelY(0);
+
+        if (method === 'left') {
+          const yVal = evaluateFunction(xStart);
+          const pyVal = toPixelY(yVal);
+          
+          // Gradient fill
+          setBlockStyle(pxStart, pyVal, pWidth, pZeroY - pyVal);
+          ctx.fillRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+          ctx.strokeRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+
+        } else if (method === 'right') {
+          const yVal = evaluateFunction(xEnd);
+          const pyVal = toPixelY(yVal);
+
+          setBlockStyle(pxStart, pyVal, pWidth, pZeroY - pyVal);
+          ctx.fillRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+          ctx.strokeRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+
+        } else if (method === 'midpoint') {
+          const xMid = xStart + 0.5 * dx;
+          const yVal = evaluateFunction(xMid);
+          const pyVal = toPixelY(yVal);
+
+          setBlockStyle(pxStart, pyVal, pWidth, pZeroY - pyVal);
+          ctx.fillRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+          ctx.strokeRect(pxStart, Math.min(pyVal, pZeroY), pWidth, Math.abs(pZeroY - pyVal));
+
+          // Draw the midpoint marker dot inside the sum
+          ctx.beginPath();
+          ctx.arc(toPixelX(xMid), pyVal, 3.5, 0, 2 * Math.PI);
+          ctx.fillStyle = '#a7f3d0';
+          ctx.fill();
+
+        } else if (method === 'trapezoidal') {
+          const yStart = evaluateFunction(xStart);
+          const yEnd = evaluateFunction(xEnd);
+          const pyStart = toPixelY(yStart);
+          const pyEnd = toPixelY(yEnd);
+
+          // Custom trapezoidal drawing path
+          ctx.beginPath();
+          ctx.moveTo(pxStart, pZeroY);
+          ctx.lineTo(pxStart, pyStart);
+          ctx.lineTo(pxEnd, pyEnd);
+          ctx.lineTo(pxEnd, pZeroY);
+          ctx.closePath();
+
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.25)'; // Indigo semi-transparent
+          ctx.strokeStyle = '#818cf8';
+          ctx.lineWidth = 1;
+          ctx.fill();
+          ctx.stroke();
+
+        } else if (method === 'simpsons') {
+          const xMid = xStart + 0.5 * dx;
+          const yStart = evaluateFunction(xStart);
+          const yMid = evaluateFunction(xMid);
+          const yEnd = evaluateFunction(xEnd);
+
+          const pyStart = toPixelY(yStart);
+          const pyEnd = toPixelY(yEnd);
+
+          // Simpson's rule shades based on parabolic arcs
+          // We can approximate the curve mathematically with quadratic interpolation:
+          // P(x) = A*x^2 + B*x + C passing through xStart, xMid, xEnd
+          ctx.beginPath();
+          ctx.moveTo(pxStart, pZeroY);
+          ctx.lineTo(pxStart, pyStart);
+          
+          // Generate high-resolution arc points for visually perfect curves
+          const segments = 10;
+          for (let s = 1; s <= segments; s++) {
+            const frac = s / segments;
+            const xCurrent = xStart + frac * dx;
+            const pxCurrent = toPixelX(xCurrent);
+            
+            // Quadratic interpolation formula
+            const t = (xCurrent - xStart) / dx;
+            const yInterp = (1 - t) * (1 - 2*t) * yStart + 4 * t * (1 - t) * yMid + t * (2*t - 1) * yEnd;
+            ctx.lineTo(pxCurrent, toPixelY(yInterp));
+          }
+          
+          ctx.lineTo(pxEnd, pZeroY);
+          ctx.closePath();
+
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.25)'; // Violet translucent
+          ctx.strokeStyle = '#a78bfa';
+          ctx.lineWidth = 1.2;
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Interactive helper style configuration
+    function setBlockStyle(px, py, w, h) {
+      // Shading color gradient for beautiful modern blocks
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.2)';
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 1;
+    }
+
+    // Draggable boundary handles for integration limits a and b
+    function drawBoundaries(aVal, bVal) {
+      const pxA = toPixelX(aVal);
+      const pxB = toPixelX(bVal);
+      const height = canvas.height / (window.devicePixelRatio || 1);
+
+      // Boundary Line A
+      drawSingleBoundary(pxA, 'a', aVal, '#06b6d4'); // Cyan-500
+      // Boundary Line B
+      drawSingleBoundary(pxB, 'b', bVal, '#ec4899'); // Pink-500
+    }
+
+    function drawSingleBoundary(px, label, val, color) {
+      const height = canvas.height / (window.devicePixelRatio || 1);
+      
+      // Vertical dashed boundary
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, height);
+      ctx.stroke();
+      ctx.setLineDash([]); // clear dash style
+
+      // Floating handle badge
+      ctx.fillStyle = color;
+      const rectWidth = 56;
+      const rectHeight = 22;
+      const rx = px - rectWidth / 2;
+      const ry = height - 40;
+
+      // Rounded rect boundary info badge
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rectWidth, rectHeight, 6);
+      ctx.fill();
+
+      // Text value inside badge
+      ctx.fillStyle = '#020617';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${label} = ${val.toFixed(1)}`, px, ry + 15);
+      ctx.textAlign = 'start'; // restore default
+    }
+
+    // Trigger Preset Loaded
+    function loadPreset(key) {
+      const preset = presets[key];
+      if (!preset) return;
+
+      exprInput.value = preset.expr;
+      limitAInput.value = preset.a;
+      limitBInput.value = preset.b;
+      nSlider.value = preset.n;
+
+      // Apply coordinates layout state
+      view.scaleX = preset.view.scaleX;
+      view.scaleY = preset.view.scaleY;
+      view.offsetX = preset.view.offsetX;
+      view.offsetY = preset.view.offsetY;
+
+      updateAll();
+    }
+
+    // Auto focus center preset adjustment helper
+    function resetViewport() {
+      view.offsetX = 0;
+      view.offsetY = 0;
+      view.scaleX = 60;
+      view.scaleY = 60;
+      draw();
+    }
+
+
+    /* Mouse & Touch Coordinates Tracking and drag handling */
+    function getMouseCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      return { x, y };
+    }
+
+    // Touch support mapping for mobile
+    function getTouchCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      return {
+        x: touch.clientX - rect.left,
+        y: touch.clientY - rect.top
+      };
+    }
+
+    // Drag detection & handling logic
+    function handleStart(clientX, clientY) {
+      const pxA = toPixelX(parseFloat(limitAInput.value));
+      const pxB = toPixelX(parseFloat(limitBInput.value));
+
+      lastMouseX = clientX;
+      lastMouseY = clientY;
+      isDragging = true;
+
+      // Grab boundary limits first if clicked sufficiently close to x positions
+      if (Math.abs(clientX - pxA) < dragThreshold) {
+        dragMode = 'dragA';
+      } else if (Math.abs(clientX - pxB) < dragThreshold) {
+        dragMode = 'dragB';
+      } else {
+        dragMode = 'pan';
+      }
+    }
+
+    function handleMove(clientX, clientY) {
+      // Live coordinates display
+      const mathX = toMathX(clientX);
+      const mathY = toMathY(clientY);
+      cursorPosText.textContent = `x:${mathX.toFixed(2)}, y:${mathY.toFixed(2)}`;
+
+      if (!isDragging) return;
+
+      const deltaX = clientX - lastMouseX;
+      const deltaY = clientY - lastMouseY;
+
+      lastMouseX = clientX;
+      lastMouseY = clientY;
+
+      if (dragMode === 'pan') {
+        // Simple dragging pans the grid around
+        view.offsetX += deltaX;
+        view.offsetY += deltaY;
+        draw();
+      } else if (dragMode === 'dragA') {
+        // Adjust limit a dynamically rounded to nearest 0.1
+        const newA = parseFloat(toMathX(clientX).toFixed(1));
+        const currentB = parseFloat(limitBInput.value);
+        if (newA <= currentB) {
+          limitAInput.value = newA;
+          updateAll();
+        }
+      } else if (dragMode === 'dragB') {
+        // Adjust limit b dynamically rounded to nearest 0.1
+        const newB = parseFloat(toMathX(clientX).toFixed(1));
+        const currentA = parseFloat(limitAInput.value);
+        if (newB >= currentA) {
+          limitBInput.value = newB;
+          updateAll();
+        }
+      }
+    }
+
+    function handleEnd() {
+      isDragging = false;
+      dragMode = null;
+    }
+
+    // Zooming logic mapping
+    function zoom(factor, mouseX, mouseY) {
+      const mathX = toMathX(mouseX);
+      const mathY = toMathY(mouseY);
+
+      // Adjust scale dynamically with boundaries
+      view.scaleX = Math.max(view.minScale, Math.min(view.maxScale, view.scaleX * factor));
+      view.scaleY = Math.max(view.minScale, Math.min(view.maxScale, view.scaleY * factor));
+
+      // Re-offset camera to zoom centered around physical cursor point
+      view.offsetX = mouseX - (canvas.width / (2 * window.devicePixelRatio)) - (mathX * view.scaleX);
+      view.offsetY = (canvas.height / (2 * window.devicePixelRatio)) - mouseY + (mathY * view.scaleY);
+
+      draw();
+    }
+
+
+    /* Event Listeners Initialization */
+
+    // Setup drag events
+    canvas.addEventListener('mousedown', (e) => {
+      const coords = getMouseCoords(e);
+      handleStart(coords.x, coords.y);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const coords = getMouseCoords(e);
+      handleMove(coords.x, coords.y);
+    });
+
+    window.addEventListener('mouseup', () => {
+      handleEnd();
+    });
+
+    // Mobile Swipe & Touch Gestures
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        const coords = getTouchCoords(e);
+        handleStart(coords.x, coords.y);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) {
+        const coords = getTouchCoords(e);
+        handleMove(coords.x, coords.y);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      handleEnd();
+    });
+
+    // Zoom on wheel spin
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const coords = getMouseCoords(e);
+      const factor = e.deltaY < 0 ? 1.15 : 0.85;
+      zoom(factor, coords.x, coords.y);
+    }, { passive: false });
+
+    // Inputs value monitoring listeners
+    exprInput.addEventListener('input', updateAll);
+    limitAInput.addEventListener('input', updateAll);
+    limitBInput.addEventListener('input', updateAll);
+    nSlider.addEventListener('input', updateAll);
+
+    // Radios change listener
+    document.querySelectorAll('input[name="method"]').forEach(radio => {
+      radio.addEventListener('change', updateAll);
+    });
+
+    // Zooming utility buttons click listeners
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      zoom(1.25, canvas.width / (2 * window.devicePixelRatio), canvas.height / (2 * window.devicePixelRatio));
+    });
+
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      zoom(0.8, canvas.width / (2 * window.devicePixelRatio), canvas.height / (2 * window.devicePixelRatio));
+    });
+
+    document.getElementById('resetViewBtn').addEventListener('click', resetViewport);
+
+    presetSelect.addEventListener('change', (e) => {
+      loadPreset(e.target.value);
+    });
+
+    // Handle standard layout changes
+    window.addEventListener('resize', resizeCanvas);
+
+    // Initial Startup Configuration loads damped wave
+    window.onload = function() {
+      resizeCanvas();
+      loadPreset('wave');
+    }
+  </script>
+</body>
+</html>
